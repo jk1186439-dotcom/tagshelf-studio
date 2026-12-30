@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>价签台 TagShelf — 商品表变价签，折扣单位价自动算</title>
+<meta name="description" content="粘贴商品表，自动算折扣与单位价，A4拼版打印货架价签，含Code39条码。纯本地、免登录、离线可用。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
+<header class="top glass">
+  <div class="brand"><span class="logo" aria-hidden="true">🏷️</span><div><h1>价签台</h1><p>TagShelf · 商品表变价签</p></div></div>
+  <div class="topbtns">
+    <button id="demoBtn" class="btn ghost">示例</button>
+    <button id="themeBtn" class="btn ghost" aria-label="切换深浅色">◐</button>
+  </div>
+</header>
+
+<main>
+  <section class="glass card">
+    <h2>🧾 商品表 <small id="statLine"></small></h2>
+    <details open>
+      <summary>粘贴导入（从 Excel / 进货单整表复制）</summary>
+      <p class="hint">每行一件：<code>品名,规格,原价,现价,条码,分类,份数</code>，也支持 Excel 的 Tab 分隔；只填品名和现价也行。</p>
+      <textarea id="importText" rows="4" placeholder="农家土鸡蛋,30个,39.9,29.9,EGG30,生鲜,2"></textarea>
+      <div class="row wrap">
+        <button id="importBtn" class="btn primary">导入并生成价签</button>
+        <label class="check"><input type="checkbox" id="replaceChk"> 替换现有</label>
+      </div>
+      <p id="importMsg" class="hint" role="status"></p>
+    </details>
+    <form id="itemForm" class="grid">
+      <label>品名<input name="name" required maxlength="40" placeholder="如 鲜牛奶"></label>
+      <label>规格<input name="spec" maxlength="24" placeholder="950ml / 5kg / 30个"></label>
+      <label>原价 ¥<input name="orig" type="number" min="0" step="0.01" inputmode="decimal" placeholder="16.8"></label>
+      <label>现价 ¥<input name="price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="12.9"></label>
+      <label>条码号<input name="code" maxlength="24" placeholder="字母数字，如 MILK950"></label>
+      <label>分类<input name="cat" maxlength="12" placeholder="乳品"></label>
+      <label>打印份数<input name="copies" type="number" min="1" max="99" value="1"></label>
+      <button class="btn primary">＋ 加一件</button>
+    </form>
+    <div id="health" class="health" role="status"></div>
+    <div class="row wrap">
+      <input id="search" type="search" placeholder="搜品名/条码…" aria-label="搜索">
+      <select id="filterCat" aria-label="按分类筛选"><option value="">全部分类</option></select>
+      <select id="sortSel" aria-label="排序">
+        <option value="">录入顺序</option><option value="discount">折扣大到小</option>
+        <option value="priceAsc">现价低到高</option><option value="priceDesc">现价高到低</option><option value="name">品名</option>
+      </select>
+    </div>
+    <ul id="items" class="items"></ul>
+  </section>
+
+  <section class="glass card">
+    <h2>🎨 价签样式与拼版</h2>
+    <div class="row wrap" id="styleRow" role="group" aria-label="价签样式"></div>
+    <div class="grid">
+      <label>尺寸预设<select id="sizeSel"></select></label>
+      <label>宽 mm<input id="tagW" type="number" min="30" max="200" step="1"></label>
+      <label>高 mm<input id="tagH" type="number" min="20" max="200" step="1"></label>
+      <label>页边距 mm<input id="margin" type="number" min="0" max="30" step="1"></label>
+      <label>签间距 mm<input id="gap" type="number" min="0" max="20" step="1"></label>
+      <label>店名（印在签上）<input id="shop" maxlength="20" placeholder="如 惠民小店"></label>
+    </div>
+    <p id="layoutLine" class="hint" role="status"></p>
+    <div class="sheetWrap"><div id="sheet" class="sheet" aria-label="A4拼版预览"></div></div>
+    <div class="row wrap">
+      <button id="prevPage" class="btn ghost">‹ 上一页</button>
+      <span id="pageLine" class="hint"></span>
+      <button id="nextPage" class="btn ghost">下一页 ›</button>
+    </div>
+  </section>
+
+  <section class="glass card">
+    <h2>🖨️ 输出</h2>
+    <div class="row wrap actions">
+      <button id="printBtn" class="btn primary">打印全部价签（A4）</button>
+      <button id="promoBtn" class="btn">复制特价清单</button>
+      <button id="csvBtn" class="btn">导出 CSV</button>
+      <button id="jsonBtn" class="btn">备份 JSON</button>
+      <label class="btn file">恢复备份<input type="file" id="jsonFile" accept="application/json" hidden></label>
+      <button id="clearBtn" class="btn danger">清空</button>
+    </div>
+    <p class="hint">打印时选 A4、实际大小（100%）、无边距，沿裁切线剪开即可。条码为 Code39，字母数字可用扫码枪识别。所有数据只存在这台设备浏览器里，不上传。</p>
+    <p id="msg" class="hint" role="status"></p>
+  </section>
+</main>
+<footer>价签台 TagShelf · 纯本地离线工具 · 示例商品为虚构 · <a href="https://github.com/jk1186439-dotcom/tagshelf-studio">GitHub</a></footer>
+<div id="printArea" aria-hidden="true"></div>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
